@@ -1,13 +1,16 @@
 import os
 import subprocess
+import sys
 import tempfile
 import time
 from abc import ABC, abstractmethod
 
-from ..models import RunOutput
+from .models import RunOutput
 
 
 class Language(ABC):
+    """Abstract Product: defines how a language runs source code."""
+
     suffix: str = ""
 
     @abstractmethod
@@ -36,3 +39,21 @@ class Language(ABC):
             return RunOutput("", f"Runtime not installed: {e}", 127, False, 0)
         finally:
             os.remove(path)
+
+
+class Python(Language):
+    """Concrete Product: runs Python code."""
+
+    suffix = ".py"
+
+    def command(self, path: str) -> list[str]:
+        return [sys.executable, path]
+
+
+class JavaScript(Language):
+    """Concrete Product: runs JavaScript code with Node.js."""
+
+    suffix = ".js"
+
+    def command(self, path: str) -> list[str]:
+        return ["node", path]
