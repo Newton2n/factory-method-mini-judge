@@ -1,48 +1,63 @@
-import json
-import sys
-from pathlib import Path
+from mini_judge import JUDGES, Case, Verdict
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
-
-from minijudge import get_judge, supported_languages  # noqa: E402
-from minijudge.models import Case, Verdict  # noqa: E402
-
-DEMOS = {
-    "python": ROOT / "examples" / "sum.py",
-    "javascript": ROOT / "examples" / "sum.js",
-}
-TESTS = ROOT / "examples" / "test.json"
+CASES = [
+    Case("2 3\n", "5"),
+    Case("10 20\n", "30"),
+]
 
 
-def run_demo(language: str, code_path: Path, cases: list[Case]) -> bool:
-    print(f"=== {language.upper()} ({code_path.name}) ===")
-    code = code_path.read_text(encoding="utf-8")
-    results = get_judge(language, timeout=2.0).submit(code, cases)
+def read_code() -> str:
+    print("Enter your code (type END or press Enter on an empty line to submit):")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == "END" or (line == "" and lines):
+            break
+        lines.append(line)
+    return "\n".join(lines)
 
-    for i, r in enumerate(results, 1):
-        extra = f" ({r.detail})" if r.detail else ""
-        print(f"Test {i}: {r.verdict.value} [{r.time_ms}ms]{extra}")
 
-    ok = all(r.verdict is Verdict.ACCEPTED for r in results)
-    print("Final:", "ACCEPTED" if ok else "FAILED")
-    print()
-    return ok
+def main() -> None:
+    languages = list(JUDGES.keys())
+    print("=== Mini Online Judge ===")
+    print("Problem: Read two integers and print their sum.")
+    for idx, name in enumerate(languages, 1):
+        print(f"  {idx}. {name}")
 
-
-def main() -> int:
-    cases = [
-        Case(**c) for c in json.loads(TESTS.read_text(encoding="utf-8"))
-    ]
-
-    all_ok = True
-    for language, code_path in DEMOS.items():
-        if language not in supported_languages():
+    while True:
+        choice = input("\nChoose language (1/2 or name, 'q' to quit): ").strip().lower()
+        if not choice:
             continue
-        all_ok = run_demo(language, code_path, cases) and all_ok
+        if choice == "q":
+            print("Bye!")
+            break
+        if choice.isdigit() and 1 <= int(choice) <= len(languages):
+            lang = languages[int(choice) - 1]
+        elif choice in JUDGES:
+            lang = choice
+        else:
+            print(f"Unsupported language: {choice!r}")
+            continue
 
-    return 0 if all_ok else 1
+        code = read_code()
+        if not code.strip():
+            print("No code entered.")
+            continue
+
+        judge = JUDGES[lang](timeout=2.0)
+        results = judge.submit(code, CASES)
+
+        print("\n--- Results ---")
+        for i, r in enumerate(results, 1):
+            extra = f" ({r.detail})" if r.detail else ""
+            print(f"Test {i}: {r.verdict.value} [{r.time_ms}ms]{extra}")
+
+        ok = all(r.verdict is Verdict.ACCEPTED for r in results)
+        print("Final:", "ACCEPTED" if ok else "FAILED")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
